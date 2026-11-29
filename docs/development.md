@@ -96,3 +96,24 @@ npm run release      # bump 版本号 → 生产构建 → commit/tag/push（v*�
 前置条件：`package.json` 的 `repository.url` 指向真实 GitHub 仓库——
 manifest 的 `update_url` 和 xpi 下载地址都由它渲染，占位地址会让自动更新
 静默失效。首个发布动作建议先本地跑一次 `npm run build:prod` 确认产物。
+
+### 自动更新可靠性注意事项
+
+以下内容来自 2026-11-11 的一次「检查更新无结果」排查。服务端发布链路当时
+已验证无误：Release 附件、`release` 标签下的 update.json、包内版本号与
+校验哈希均一致。用户端排查按下面三类原因逐项核对。
+
+- **「没有更新」提示有两种含义。** 确实没有新版本，以及拉取更新清单失败
+  （网络错误、超时）。Zotero 10.0.8 的插件管理器把两种情形显示成同一条
+  文字，无法从界面区分。手动检查失败时，按 Ctrl+Shift+J 打开浏览器控制
+  台，查看有没有「Request failed」警告，即可确认是网络失败。
+- **GitHub 发布附件服务器在国内访问不稳定。** 实测同一地址时而超时，时而
+  不足一秒返回。已安装用户的自动更新依赖该服务器，国内用户可能长期遇到
+  自动更新不生效。根治办法是把更新清单与安装包迁移到国内可稳定访问的
+  镜像，并同步修改 manifest 里的更新地址。此办法尚未实施。
+- **本机偏好可能被自动化测试残留禁用。** Firefox 自动化测试组件
+  （Marionette）会向 profile 写入 `extensions.update.enabled=false`、
+  `app.update.disabledForTesting=true` 等偏好，并把更新地址改成
+  extensions-dummy 开头的假地址。此时自动检查不会运行。恢复方法：打开
+  「高级」设置页的「配置编辑器」，把 `extensions.update.enabled` 改回
+  `true`，若更新地址 `extensions.update.url` 已被改写则一并恢复默认。
