@@ -52,10 +52,10 @@ z-search 是一个独立的 Zotero 插件，把图书馆内外的全部检索能
 
 ### 1. 学术检索（多源并联 + 期刊质量徽章）
 
-- 并联检索 13 个学术源：OpenAlex、Semantic Scholar、Crossref、arXiv、
-  bioRxiv、medRxiv、DOAJ、Zenodo、HAL、CORE、Europe PMC、PubMed、
-  GitHub（除 medRxiv/DOAJ/Zenodo/HAL/GitHub 免 key 外，其余每源独立
-  API key 可选配置）
+- 并联检索 14 个学术源：OpenAlex、Semantic Scholar、Crossref、OpenAIRE、
+  arXiv、bioRxiv、medRxiv、DOAJ、Zenodo、HAL、CORE、Europe PMC、PubMed、
+  GitHub（除 OpenAIRE/medRxiv/DOAJ/Zenodo/HAL/GitHub 免 key 外，其余
+  每源独立 API key 可选配置）
 - 渐进式检索：逐源并行发起，先到先上屏，慢源不拖累快源；状态条实时
   显示「X/N 源」进度，部分源失败显式提示，不谎报空结果
 - 结果合并去重（DOI 归一化），支持按年份区间、作者、期刊、排序、上限

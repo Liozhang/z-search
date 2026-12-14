@@ -61,10 +61,11 @@ single/batch import all happen on the same card.
 
 ### 1. Academic Search (multi-source parallel + journal quality badges)
 
-- Parallel search across 13 academic sources: OpenAlex, Semantic Scholar,
-  Crossref, arXiv, bioRxiv, medRxiv, DOAJ, Zenodo, HAL, CORE, Europe PMC,
-  PubMed, and GitHub (all except medRxiv/DOAJ/Zenodo/HAL/GitHub support an
-  optional per-source API key)
+- Parallel search across 14 academic sources: OpenAlex, Semantic Scholar,
+  Crossref, OpenAIRE, arXiv, bioRxiv, medRxiv, DOAJ, Zenodo, HAL, CORE,
+  Europe PMC, PubMed, and GitHub (all except
+  OpenAIRE/medRxiv/DOAJ/Zenodo/HAL/GitHub support an optional per-source
+  API key)
 - Progressive retrieval: requests fan out per source in parallel and results
   render first-come-first-served, so slow sources never hold up fast ones; the
   status bar shows live "X/N sources" progress, partial failures are reported
