@@ -9,85 +9,111 @@ section in this file (see `release.changelog` in `zotero-plugin.config.ts`).
 
 ### Added
 
-- **键盘导航。** 检索结果列表支持全键盘操作：点击列表或按 Tab 聚焦后，
-  j/k 或方向键在结果间移动（Home/End 跳首尾），x 或空格勾选当前结果，
-  Enter 展开摘要（库内条目则打开条目），Esc 回到搜索框；任意位置按 /
-  直接聚焦检索框。焦点行有描边高亮并自动滚动进可视区，中文输入法合成
-  期间按键不误触。
-- **来源徽标限流提示。** 检索被数据源限速时，来源筛选行的徽标悬停提示
-  现在明示「接口限流——稍后重试」，与「检索失败」区分开（此前两者都
-  显示「查询失败」，用户无法判断稍后重试是否有意义）。
+- **Keyboard navigation.** The results list is now fully operable from the
+  keyboard: click into the list (or Tab to it) and use j/k or the arrow keys
+  to move between results (Home/End to jump), x or Space to select the
+  focused result, Enter to expand its abstract (library rows open the item),
+  and Esc to return to the search box. Pressing / anywhere focuses the search
+  field. The focused row gets an outline highlight and is scrolled into view;
+  keys are ignored while an IME composition is active.
+
+- **Rate-limited source tooltip.** When a search source answers HTTP 429,
+  hovering its badge in the source filter row now says "rate limited —
+  retry later" instead of the generic "query failed", so users can tell a
+  temporary throttle from a real failure.
 
 ### Improved
 
-- **长列表滚动性能。** 结果列表条目启用浏览器原生的可见区渲染跳过
-  （content-visibility），数百条结果时滚动与重排只处理可视区附近的
-  条目；「加载更多」追加与滚动位置行为不变。
+- **Long-list scrolling performance.** Result rows now use native
+  content-visibility rendering skips: with hundreds of results, layout and
+  paint only touch rows near the viewport. "Load more" appending and scroll
+  position behavior are unchanged.
 
 ## [2.5.2] - 2026-12-14
 
 ### Fixed
 
-- **深搜并发上限。** 智能体深搜单轮把「查询数 × 来源数」全部同时发起
-  （全选来源时约 70 个请求同时在线），其中无自建限速的来源会把全部并发
-  直接压到对端。现在所有检索扇出（深搜主轮、综述轮、多源 Hub 循环）共用
-  一个 8 路并发闸，同时在线的检索请求不超过 8 个——结果仍先完成先返回，
-  渐进式上屏与取消语义不变。
-- **失败原因归因更准。** 此前把报错文本里任何三位数字都当作接口状态码，
-  「error on line 404 of parser.c」这类恰好含 404 的解析/网络报错会被
-  误标成「接口错误」。现在只有「HTTP 5xx / status 5xx / error: 5xx」
-  形态才归接口错误，其余归网络失败。新增归类守卫测试。
+- **Deep-search concurrency cap.** A single deep-search round fired every
+  (query × source) pair at once — about 70 in-flight requests with all
+  sources enabled. Sources without their own throttling pushed that entire
+  burst straight to the provider. All search fan-outs (main rounds, review
+  rounds, and the multi-source Hub loop) now share one 8-slot concurrency
+  gate; results still stream in as they complete and cancellation semantics
+  are unchanged.
+
+- **Accurate failure classification.** Any three-digit number in an error
+  message used to be read as an HTTP status, so "error on line 404 of
+  parser.c" was reported as an API error. Status codes must now appear in an
+  explicit form ("HTTP 5xx", "status 5xx", "error: 5xx"); anything else is
+  classified as a network failure. A classification guard test was added.
 
 ### Added
 
-- **Crossref 字段白名单守护测试。** Crossref 对检索结果做了字段裁剪，
-  白名单漏加新消费字段时该字段会恒为空且无人察觉；测试静态对比映射
-  代码实际消费的字段与白名单，漏加即在 CI 报错。
+- **Crossref field whitelist guard.** Crossref responses are trimmed to a
+  server-side field whitelist; a mapped field missing from that whitelist
+  stays silently empty forever. A test now statically compares the fields
+  the mapper consumes against the whitelist and fails CI on a mismatch.
 
 ## [2.5.1] - 2026-12-14
 
 ### Fixed
 
-- **并发检索突破数据源限速。** PubMed 与 OpenAlex 的全局限速器此前在并发
-  调用下完全失效：所有调用先读到同一个时间戳、睡同样的时长，然后同时发出
-  请求。智能体深搜与多轮检索正是并发扇出（每轮多查询 × 多来源同时发起），
-  瞬时请求数直达无 Key 限额（NCBI 每秒 3 次）之上，触发限流后整个来源
-  归零，表现为「该来源一条没有」。现在改为同步占位时隙：每个并发调用各得
-  一个不重叠的发送时刻，实测相邻请求间隔不再小于限额间隔，并新增并发
-  守卫测试防止回归。
-- **Crossref 检索可进礼貌池。** Crossref 对带邮箱的流量走更高优先级池，
-  高峰期明显更稳。设置页「学术检索」组新增 Crossref 邮箱字段（无需注册）；
-  未填写时行为与历史一致。
-- **四个来源限流与「无结果」不再混淆。** Europe PMC、DOAJ、HAL、Zenodo
-  收到 HTTP 429 时此前报「接口错误：429」，界面括注落在通用的「接口错误」；
-  现在明示「接口限流」，与 Semantic Scholar、GitHub 同口径。
-- **CORE 重试不再对限流盲打。** CORE 后端偶发过载，此前的重试不区分原因
-  （限流也照常重试，且退避是线性两秒步进）。现在只有网络失败与 5xx 才
-  重试并走指数退避加抖动；429 优先尊重服务端要求的等待时长，要求等待
-  超过五分钟时直接放弃；其余 4xx（鉴权失败等）立即停止，不再无谓重试。
-- **移除已失效的 ChinaXiv 来源。** 其第三方接口无视检索词、任何查询返回
-  同一批无关论文（2.4.x 前已从默认来源移除，但代码仍在）。现彻底删除，
-  避免误接回。
-- **GitHub 检索不再私挂长退避。** Zotero 内置的 5xx 退避最长可达一小时，
-  GitHub 来源此前沿用，失败时会长时间占住并发聚合。现在与其它来源一致，
-  重试策略统一交由上层控制。
+- **Concurrent searches broke source rate limits.** The PubMed and OpenAlex
+  global throttles recorded the timestamp only after awaiting, so concurrent
+  callers all read the same timestamp, slept for the same duration, and fired
+  simultaneously. Deep search fans out per round (queries × sources), so the
+  instant concurrency exceeded the keyless quota (NCBI: 3 req/s), triggered
+  rate limiting, and the source silently returned zero results. The
+  throttles now reserve a slot synchronously before waiting — every caller
+  gets a non-overlapping send time. A concurrency guard test protects this.
+
+- **Crossref polite pool.** Crossref routes requests carrying an email
+  parameter to a higher-priority pool, noticeably more stable under load.
+  A Crossref email field was added to Settings → Academic sources (no
+  registration needed). Behavior is unchanged when left empty.
+
+- **Rate limiting is no longer reported as "no results".** Europe PMC, DOAJ,
+  HAL, and Zenodo now surface HTTP 429 as "rate limited", matching Semantic
+  Scholar and GitHub, instead of a generic API error.
+
+- **CORE retries no longer hammer a throttling server.** Retries now only
+  apply to network failures and 5xx with exponential backoff plus jitter;
+  on 429 the server's Retry-After is honored and waits longer than five
+  minutes give up immediately; other 4xx errors (auth failures) stop
+  retrying at once.
+
+- **Removed the defunct ChinaXiv source.** Its third-party endpoint ignored
+  the query and returned the same unrelated papers for any search. It had
+  been removed from the default source list in 2.4.x, but the code stayed;
+  it is now deleted entirely.
+
+- **GitHub search no longer parks on Zotero's built-in backoff.** Zotero's
+  internal 5xx backoff can last up to an hour; the GitHub source inherited
+  it and could hold a concurrent aggregation hostage on failure. Retry
+  policy is now owned by the upper layer, consistent with other sources.
 
 ## [2.5.0] - 2026-12-14
 
 ### Added
 
-- **新增 OpenAIRE 文献源。** 文献检索现已接入欧盟开放获取聚合 OpenAIRE（免费 API，
-  无需 Key），覆盖欧洲机构库与灰色文献——这类文献在 Crossref/OpenAlex 中经常缺失。
-  实测可用：关键词检索返回正确命中与总数，DOI 从结果元数据中提取，Open Access
-  实例的全文直链落入「获取全文」。无 DOI 的条目照常返回，交由既有去重纪律处理
-  （无 DOI 一律保留、不做标题级合并）。默认检索源表与来源筛选行同步加入 OpenAIRE，
-  三语文案与来源徽标齐备。
+- **New OpenAIRE literature source.** Literature search now covers OpenAIRE,
+  the EU open-access aggregator (free API, no key required), filling the gap
+  for European institutional repositories and grey literature that
+  Crossref/OpenAlex often miss. Verified live: keyword search returns
+  correct hits and totals, DOIs are extracted from result metadata, and
+  open-access instance links feed the "get fulltext" flow. Entries without
+  a DOI are returned as-is and left to the existing dedup discipline
+  (no-DOI entries are always kept, never merged by title). OpenAIRE joins
+  the default source list and the source filter row, with trilingual
+  labels and a source badge.
 
 ### Fixed
 
-- **新来源的可解析接入不动既有行为。** 顺带在只读审计（`.dsh-reports/`）中记录了
-  检索实现层的若干缺陷（节流器并发窗口、Crossref 礼貌池缺失、四个源缺 429 处理
-  等），本轮未改动这些行为，留待后续版本逐项修复。
+- **No behavior changes to existing sources.** A read-only audit
+  (.dsh-reports/) documented several implementation defects (throttle
+  concurrency window, missing Crossref polite-pool parameter, four sources
+  without 429 handling); none of them were changed in this release and they
+  are queued for later versions.
 
 ## [2.4.1] - 2026-11-17
 
