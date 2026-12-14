@@ -10,6 +10,8 @@
  * 并存，互不影响。
  */
 
+import { Semaphore } from "../../utils/Semaphore";
+import { SOURCE_CALL_CONCURRENCY } from "../../utils/constants";
 import type { HubWindowBridge } from "./HubWindowBridge";
 import { toErrorMessage } from "../../utils/error";
 import { getPrefDynamic } from "../../utils/prefs";
@@ -31,6 +33,8 @@ import {
   isSourceAvailable,
 } from "../../core/sources/academic-search/utils";
 import type { DomainResult } from "../../core/search/domainTypes";
+/** V2：Hub 多源循环的全局并发闸（与 SearchPipeline 同参数）。 */
+const hubSourceGate = new Semaphore(SOURCE_CALL_CONCURRENCY);
 
 // 注册所有学术子域（patent / dataset / researcher）——副作用模块，import 即完成注册
 import "../../core/search/DomainRegistry";
@@ -324,6 +328,9 @@ export async function handleLiteratureRequest(
           // （每次单源调用，本循环体只跑一轮）；这里的并发化服务于仍传
           // 多源 sources 的调用方——总耗时从「各源之和」降到「最慢单源」。
           // 取消语义不变：signal.aborted 的源直接跳过，结算后统一上报。
+          // V2（2026-12-14）：多源并发上限——全选 14 源时同时在线请求
+          // 不超过 SOURCE_CALL_CONCURRENCY；单源逐个 RPC 的前端路径不受影响
+          //（每次只有 1 个请求）。
           const responses = await Promise.all(
             sources.map(async (src: string) => {
               if (signal.aborted) return null;
@@ -331,6 +338,7 @@ export async function handleLiteratureRequest(
                 skippedNoKey.push(src);
                 return null;
               }
+              const release = await hubSourceGate.acquire();
               try {
                 return await callSearchAPI(
                   src,
@@ -362,6 +370,8 @@ export async function handleLiteratureRequest(
                 failedReasons[src] = classifySourceError(toErrorMessage(e));
                 /* skip failed source */
                 return null;
+              } finally {
+                release();
               }
             }),
           );

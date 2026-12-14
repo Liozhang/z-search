@@ -5,6 +5,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 Release notes published with a version are taken verbatim from that version's
 section in this file (see `release.changelog` in `zotero-plugin.config.ts`).
 
+## [2.5.2] - 2026-12-14
+
+### Fixed
+
+- **深搜并发上限。** 智能体深搜单轮把「查询数 × 来源数」全部同时发起
+  （全选来源时约 70 个请求同时在线），其中无自建限速的来源会把全部并发
+  直接压到对端。现在所有检索扇出（深搜主轮、综述轮、多源 Hub 循环）共用
+  一个 8 路并发闸，同时在线的检索请求不超过 8 个——结果仍先完成先返回，
+  渐进式上屏与取消语义不变。
+- **失败原因归因更准。** 此前把报错文本里任何三位数字都当作接口状态码，
+  「error on line 404 of parser.c」这类恰好含 404 的解析/网络报错会被
+  误标成「接口错误」。现在只有「HTTP 5xx / status 5xx / error: 5xx」
+  形态才归接口错误，其余归网络失败。新增归类守卫测试。
+
+### Added
+
+- **Crossref 字段白名单守护测试。** Crossref 对检索结果做了字段裁剪，
+  白名单漏加新消费字段时该字段会恒为空且无人察觉；测试静态对比映射
+  代码实际消费的字段与白名单，漏加即在 CI 报错。
+
 ## [2.5.1] - 2026-12-14
 
 ### Fixed

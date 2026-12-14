@@ -38,7 +38,13 @@ export function classifySourceError(message?: string | null): SourceErrorKind {
   const msg = String(message || "");
   if (/timed?\s*-?\s*out|request timeout/i.test(msg)) return "timeout";
   if (/\b429\b|rate\s*limit/i.test(msg)) return "rate-limited";
-  if (/\b[45]\d{2}\b/.test(msg)) return "http";
+  // V3（2026-12-14）：状态码必须出现在「HTTP 5xx / status 5xx / error: 5xx」
+  // 形态才归 http——裸 /\b[45]\d{2}\b 会把任何恰含三位数字的报错文本
+  // （如 "line 404 of parser.c"）误判成接口错误。
+  if (
+    /\b(?:HTTP|status)\s*:?\s*[45]\d{2}\b|\berror\s*:\s*[45]\d{2}\b/i.test(msg)
+  )
+    return "http";
   return "network";
 }
 

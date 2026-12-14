@@ -15,7 +15,11 @@ import academicSearchHandlers from "../tool/builtin/handlers/academic-search";
 import { resolveArticleFullText } from "./FullTextResolver";
 import { heuristicScoreSearchResult } from "./scoring/search-result-scorer";
 import { fuseScores } from "./scoring/score-fusion";
-import { DEFAULT_AI_WEIGHT } from "../../utils/constants";
+import {
+  DEFAULT_AI_WEIGHT,
+  SOURCE_CALL_CONCURRENCY,
+} from "../../utils/constants";
+import { Semaphore } from "../../utils/Semaphore";
 import {
   deduplicateQueriesJaccard,
   filterByTitleKeywords,
@@ -97,6 +101,9 @@ const DEFAULT_SOURCES = [
   "pubmed",
 ];
 const QUERIES_PER_ROUND = 5;
+
+/** V2（2026-12-14）：单轮扇出的全局并发闸——Pipeline 所有轮次共享。 */
+const searchCallGate = new Semaphore(SOURCE_CALL_CONCURRENCY);
 
 class SearchPipeline {
   private config: SearchPipelineConfig;
@@ -565,24 +572,31 @@ class SearchPipeline {
       return sources!.map(async (source) => {
         const adapted = await this.getReviewAdaptedQuery(q, source);
         const reviewOnly = SearchPipeline.REVIEW_FILTER_SOURCES.has(source);
-        return academicSearchHandlers
-          .callSearchAPI(source, adapted, undefined, perApiLimit, {
-            reviewOnly,
-          })
-          .then((res) => {
-            if (res?.articles) {
-              for (const a of res.articles) a._queryOrigin = reviewQueries[qi];
-            }
-            return res;
-          })
-          .catch((e) => {
-            // F-31：失败源不再静默丢弃——记录进 metadata.failedSources 上浮
-            this.failedSources.add(source);
-            safeDebug(
-              `[z-search] SearchPipeline: source "${source}" failed in review round: ${e}`,
-            );
-            return { articles: [] as unknown[] };
-          });
+        // V2：并发上限——同时在线的检索请求不超过 SOURCE_CALL_CONCURRENCY
+        const release = await searchCallGate.acquire();
+        try {
+          return academicSearchHandlers
+            .callSearchAPI(source, adapted, undefined, perApiLimit, {
+              reviewOnly,
+            })
+            .then((res) => {
+              if (res?.articles) {
+                for (const a of res.articles)
+                  a._queryOrigin = reviewQueries[qi];
+              }
+              return res;
+            })
+            .catch((e) => {
+              // F-31：失败源不再静默丢弃——记录进 metadata.failedSources 上浮
+              this.failedSources.add(source);
+              safeDebug(
+                `[z-search] SearchPipeline: source "${source}" failed in review round: ${e}`,
+              );
+              return { articles: [] as unknown[] };
+            });
+        } finally {
+          release();
+        }
       });
     });
 
@@ -816,22 +830,28 @@ class SearchPipeline {
       }
       return sources!.map(async (source) => {
         const adaptedQuery = await this.getAdaptedQuery(q, source);
-        return academicSearchHandlers
-          .callSearchAPI(source, adaptedQuery, undefined, perApiLimit)
-          .then((res) => {
-            if (res?.articles) {
-              for (const a of res.articles) a._queryOrigin = queries[qi];
-            }
-            return res;
-          })
-          .catch((e) => {
-            // F-31：同 reviewSearchRound——失败源上浮
-            this.failedSources.add(source);
-            safeDebug(
-              `[z-search] SearchPipeline: source "${source}" failed in round: ${e}`,
-            );
-            return { articles: [] as unknown[] };
-          });
+        // V2：同 reviewSearchRound——请求发起前领时隙
+        const release = await searchCallGate.acquire();
+        try {
+          return academicSearchHandlers
+            .callSearchAPI(source, adaptedQuery, undefined, perApiLimit)
+            .then((res) => {
+              if (res?.articles) {
+                for (const a of res.articles) a._queryOrigin = queries[qi];
+              }
+              return res;
+            })
+            .catch((e) => {
+              // F-31：同 reviewSearchRound——失败源上浮
+              this.failedSources.add(source);
+              safeDebug(
+                `[z-search] SearchPipeline: source "${source}" failed in round: ${e}`,
+              );
+              return { articles: [] as unknown[] };
+            });
+        } finally {
+          release();
+        }
       });
     });
 

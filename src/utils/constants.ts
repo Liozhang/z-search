@@ -30,3 +30,15 @@ export const DEFAULT_AI_WEIGHT = 0.7;
  * `modules/noteTemplate` re-exports it for its existing consumers.
  */
 export const ZSEARCH_AI_TAG = "zsearch-ai-generated";
+
+/**
+ * 单轮文献检索扇出的并发上限（2026-12-14 审计 V2）。
+ *
+ * SearchPipeline 单轮 = 查询数（≤5）× 来源数（UI 全选可达 14）≈ 70 个
+ * 请求同时在线；Hub 单源循环全选时也有 14。有节流的源（PubMed/OpenAlex）
+ * 会自行排队，但无节流源（Crossref/arXiv/HAL/DOAJ/Zenodo/Europe PMC）
+ * 会把全部并发直接打到对端。此上限按"同时在线请求"计数——结果仍是
+ * 先完成先返回，渐进式上屏语义不变。8 ≈ 最快源数量级，避免单慢源
+ * 占满全部时隙（信号量在请求发起前释放于请求完成后）。
+ */
+export const SOURCE_CALL_CONCURRENCY = 8;
