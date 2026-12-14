@@ -23,6 +23,7 @@ export const AVAILABLE_SOURCES: { value: string; labelKey: string }[] = [
   { value: "doaj", labelKey: "lit-source-doaj" },
   { value: "zenodo", labelKey: "lit-source-zenodo" },
   { value: "hal", labelKey: "lit-source-hal" },
+  { value: "openaire", labelKey: "lit-source-openaire" },
   { value: "core", labelKey: "lit-source-core" },
   { value: "europe-pmc", labelKey: "lit-source-europe-pmc" },
   { value: "pubmed", labelKey: "lit-source-pubmed" },

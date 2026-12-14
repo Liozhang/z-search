@@ -5,6 +5,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 Release notes published with a version are taken verbatim from that version's
 section in this file (see `release.changelog` in `zotero-plugin.config.ts`).
 
+## [2.5.0] - 2026-12-14
+
+### Added
+
+- **新增 OpenAIRE 文献源。** 文献检索现已接入欧盟开放获取聚合 OpenAIRE（免费 API，
+  无需 Key），覆盖欧洲机构库与灰色文献——这类文献在 Crossref/OpenAlex 中经常缺失。
+  实测可用：关键词检索返回正确命中与总数，DOI 从结果元数据中提取，Open Access
+  实例的全文直链落入「获取全文」。无 DOI 的条目照常返回，交由既有去重纪律处理
+  （无 DOI 一律保留、不做标题级合并）。默认检索源表与来源筛选行同步加入 OpenAIRE，
+  三语文案与来源徽标齐备。
+
+### Fixed
+
+- **新来源的可解析接入不动既有行为。** 顺带在只读审计（`.dsh-reports/`）中记录了
+  检索实现层的若干缺陷（节流器并发窗口、Crossref 礼貌池缺失、四个源缺 429 处理
+  等），本轮未改动这些行为，留待后续版本逐项修复。
+
 ## [2.4.1] - 2026-11-17
 
 ### Fixed

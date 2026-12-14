@@ -25,6 +25,7 @@ import {
   searchDoaj,
   searchZenodo,
   searchHal,
+  searchOpenAIRE,
   searchCORE,
   searchEuropePMC,
   searchDimensions,
@@ -452,6 +453,13 @@ const SEARCH_API_CALLERS: Readonly<
     searchZenodo({ query: filters?.title || query, maxResults: limit }),
   hal: (query, _year, limit, filters) =>
     searchHal({ query: filters?.title || query, maxResults: limit }),
+  openaire: (query, year, limit, filters) =>
+    searchOpenAIRE({
+      query,
+      year,
+      maxResults: limit,
+      title: filters?.title,
+    }),
   core: (query, _year, limit, filters) =>
     searchCORE({ query: filters?.title || query, maxResults: limit }),
   "europe-pmc": (query, _year, limit, filters) =>
@@ -532,6 +540,7 @@ const handlers = {
   searchDoaj,
   searchZenodo,
   searchHal,
+  searchOpenAIRE,
   searchCORE,
   searchEuropePMC,
   searchDimensions,

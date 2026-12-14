@@ -1,5 +1,5 @@
 /**
- * sourceIdentities — 13 个搜索源的圆形来源徽标注册表。
+ * sourceIdentities — 搜索源的圆形来源徽标注册表。
  *
  * 仓库没有任何品牌 SVG 资产，精确复刻商标成本高：第一期用「品牌识别色
  * 圆底 + 白色缩写字标」，色值与缩写集中在此注册表，将来换正式 logo 资产
@@ -23,6 +23,7 @@ export const SOURCE_IDENTITIES: Readonly<Record<string, SourceIdentity>> = {
   doaj: { color: "#E1641A", monogram: "DJ" },
   zenodo: { color: "#126FB5", monogram: "Z" },
   hal: { color: "#CC2418", monogram: "HAL" },
+  openaire: { color: "#0B5C8A", monogram: "OAI" },
   core: { color: "#16A6C9", monogram: "CORE" },
   "europe-pmc": { color: "#1D70B8", monogram: "EPMC" },
   pubmed: { color: "#326599", monogram: "PM" },

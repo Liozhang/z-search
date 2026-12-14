@@ -295,6 +295,7 @@ export async function handleLiteratureRequest(
           "doaj",
           "zenodo",
           "hal",
+          "openaire",
           "core",
           "europe-pmc",
           "pubmed",

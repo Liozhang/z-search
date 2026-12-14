@@ -20,6 +20,7 @@ export { searchMedrxiv } from "./medrxiv";
 export { searchDoaj } from "./doaj";
 export { searchZenodo } from "./zenodo";
 export { searchHal } from "./hal";
+export { searchOpenAIRE, mapOpenAIREWork } from "./openaire";
 export { searchCORE } from "./core";
 export { searchEuropePMC } from "./europe-pmc";
 export { searchDimensions } from "./dimensions";

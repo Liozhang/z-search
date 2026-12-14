@@ -384,6 +384,7 @@ lit-source-medrxiv = medRxiv
 lit-source-doaj = DOAJ
 lit-source-zenodo = Zenodo
 lit-source-hal = HAL
+lit-source-openaire = OpenAIRE
 lit-source-core = CORE
 lit-source-europe-pmc = Europe PMC
 lit-source-pubmed = PubMed

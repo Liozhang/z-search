@@ -248,6 +248,7 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "lit-source-doaj",
   "lit-source-zenodo",
   "lit-source-hal",
+  "lit-source-openaire",
   "lit-source-core",
   "lit-source-europe-pmc",
   "lit-source-pubmed",
