@@ -46,3 +46,6 @@ addon/content/ort/
 # Local audit / session artifacts
 .tmp-audit/
 .zcode/
+.dsh-probe/
+.dsh-reports/
+package.json.verification.md

@@ -152,7 +152,9 @@ export async function searchOpenAIRE(args: {
     const articles = raw.map(mapOpenAIREWork);
 
     return {
-      total: parseInt(val(data?.response?.header?.total) || "0", 10) || articles.length,
+      total:
+        parseInt(val(data?.response?.header?.total) || "0", 10) ||
+        articles.length,
       returned: articles.length,
       source: "openaire",
       articles,
