@@ -20,7 +20,10 @@ export async function searchDoaj(args: {
     if (!result.ok) {
       return {
         success: false,
-        error: `DOAJ API error: ${result.status}`,
+        error:
+          result.status === 429
+            ? "DOAJ API rate limited (HTTP 429)"
+            : `DOAJ API error: ${result.status}`,
         total: 0,
         articles: [],
         source: "doaj",

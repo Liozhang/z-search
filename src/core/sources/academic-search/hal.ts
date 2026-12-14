@@ -33,7 +33,10 @@ export async function searchHal(args: {
     if (!result.ok) {
       return {
         success: false,
-        error: `HAL API error: ${result.status}`,
+        error:
+          result.status === 429
+            ? "HAL API rate limited (HTTP 429)"
+            : `HAL API error: ${result.status}`,
         total: 0,
         articles: [],
         source: "hal",

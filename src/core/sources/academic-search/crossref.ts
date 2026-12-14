@@ -3,6 +3,7 @@ import { type SearchFilters } from "./utils";
 
 import { httpJsonGet } from "../../../utils/http";
 import { stripJatsXml } from "./utils";
+import { getPrefDynamic } from "../../../utils/prefs";
 
 /**
  * 单条 Crossref work → 统一题录字段。
@@ -118,6 +119,14 @@ export async function searchCrossRef(
   if (filters?.title) {
     url += `&query.title=${encodeURIComponent(filters.title)}`;
   }
+
+  // Crossref 礼貌池（polite pool）：带 mailto 的流量走更高优先级池，
+  // 高峰期显著更稳（2026-12-14 审计 B2）。用户可在设置页填写邮箱；
+  // 未配置时不追加参数，行为与历史一致。
+  const mailto = (
+    (getPrefDynamic("apis.crossref.mailto") as string | undefined) ?? ""
+  ).trim();
+  if (mailto) url += `&mailto=${encodeURIComponent(mailto)}`;
 
   const result = await httpJsonGet(url);
 

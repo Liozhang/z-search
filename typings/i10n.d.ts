@@ -433,6 +433,8 @@ export type FluentMessageId =
   | 'pref-api-key-brave-placeholder'
   | 'pref-api-key-core'
   | 'pref-api-key-core-placeholder'
+  | 'pref-api-key-crossref-mailto'
+  | 'pref-api-key-crossref-mailto-placeholder'
   | 'pref-api-key-dimensions'
   | 'pref-api-key-dimensions-placeholder'
   | 'pref-api-key-easyscholar'

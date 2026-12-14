@@ -25,5 +25,4 @@ export { searchCORE } from "./core";
 export { searchEuropePMC } from "./europe-pmc";
 export { searchDimensions } from "./dimensions";
 export { searchPubMed } from "./pubmed";
-export { searchChinaxiv } from "./chinaxiv";
 export { searchGithub } from "./github";

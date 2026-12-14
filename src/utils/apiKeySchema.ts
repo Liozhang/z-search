@@ -160,6 +160,14 @@ export const API_KEY_GROUPS: ApiKeyFieldGroup[] = [
         placeholderKey: "pref-api-key-openalex-placeholder",
       },
       {
+        fieldId: "apis-crossref-mailto",
+        prefKey: "apis.crossref.mailto",
+        labelKey: "pref-api-key-crossref-mailto",
+        placeholderKey: "pref-api-key-crossref-mailto-placeholder",
+        // Crossref 礼貌池收邮箱，非机密——明文输入。
+        type: "text",
+      },
+      {
         fieldId: "apis-dimensions-apiKey",
         prefKey: "apis.dimensions.apiKey",
         labelKey: "pref-api-key-dimensions",

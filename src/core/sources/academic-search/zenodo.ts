@@ -24,7 +24,10 @@ export async function searchZenodo(args: {
         success: false,
         // status=0 是网络层失败（超时/连接重置）——error 带真实措辞，裸 0
         // 无法归类也无法排查。
-        error: `Zenodo API error: ${result.status || result.error}`,
+        error:
+          result.status === 429
+            ? "Zenodo API rate limited (HTTP 429)"
+            : `Zenodo API error: ${result.status || result.error}`,
         total: 0,
         articles: [],
         source: "zenodo",

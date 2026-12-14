@@ -5,6 +5,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 Release notes published with a version are taken verbatim from that version's
 section in this file (see `release.changelog` in `zotero-plugin.config.ts`).
 
+## [2.5.1] - 2026-12-14
+
+### Fixed
+
+- **并发检索突破数据源限速。** PubMed 与 OpenAlex 的全局限速器此前在并发
+  调用下完全失效：所有调用先读到同一个时间戳、睡同样的时长，然后同时发出
+  请求。智能体深搜与多轮检索正是并发扇出（每轮多查询 × 多来源同时发起），
+  瞬时请求数直达无 Key 限额（NCBI 每秒 3 次）之上，触发限流后整个来源
+  归零，表现为「该来源一条没有」。现在改为同步占位时隙：每个并发调用各得
+  一个不重叠的发送时刻，实测相邻请求间隔不再小于限额间隔，并新增并发
+  守卫测试防止回归。
+- **Crossref 检索可进礼貌池。** Crossref 对带邮箱的流量走更高优先级池，
+  高峰期明显更稳。设置页「学术检索」组新增 Crossref 邮箱字段（无需注册）；
+  未填写时行为与历史一致。
+- **四个来源限流与「无结果」不再混淆。** Europe PMC、DOAJ、HAL、Zenodo
+  收到 HTTP 429 时此前报「接口错误：429」，界面括注落在通用的「接口错误」；
+  现在明示「接口限流」，与 Semantic Scholar、GitHub 同口径。
+- **CORE 重试不再对限流盲打。** CORE 后端偶发过载，此前的重试不区分原因
+  （限流也照常重试，且退避是线性两秒步进）。现在只有网络失败与 5xx 才
+  重试并走指数退避加抖动；429 优先尊重服务端要求的等待时长，要求等待
+  超过五分钟时直接放弃；其余 4xx（鉴权失败等）立即停止，不再无谓重试。
+- **移除已失效的 ChinaXiv 来源。** 其第三方接口无视检索词、任何查询返回
+  同一批无关论文（2.4.x 前已从默认来源移除，但代码仍在）。现彻底删除，
+  避免误接回。
+- **GitHub 检索不再私挂长退避。** Zotero 内置的 5xx 退避最长可达一小时，
+  GitHub 来源此前沿用，失败时会长时间占住并发聚合。现在与其它来源一致，
+  重试策略统一交由上层控制。
+
 ## [2.5.0] - 2026-12-14
 
 ### Added

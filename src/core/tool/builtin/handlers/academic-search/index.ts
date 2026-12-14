@@ -30,7 +30,6 @@ import {
   searchEuropePMC,
   searchDimensions,
   searchPubMed,
-  searchChinaxiv,
   searchGithub,
 } from "../../../../sources/academic-search";
 import { pickBestTitleMatch } from "../items/citations/doiLookup";
@@ -483,8 +482,6 @@ const SEARCH_API_CALLERS: Readonly<
       abstract: filters?.abstract,
       hasAbstract: filters?.hasAbstract,
     }),
-  chinaxiv: (query, _year, limit, _filters) =>
-    searchChinaxiv({ query, maxResults: limit }),
   github: (query, year, limit, filters) =>
     searchGithub(query, year, limit, filters),
 };
@@ -545,7 +542,6 @@ const handlers = {
   searchEuropePMC,
   searchDimensions,
   searchPubMed,
-  searchChinaxiv,
   searchGithub,
 
   // Special operations

@@ -29,7 +29,10 @@ export async function searchEuropePMC(args: {
     if (!result.ok) {
       return {
         success: false,
-        error: `Europe PMC API error: ${result.status}`,
+        error:
+          result.status === 429
+            ? "Europe PMC API rate limited (HTTP 429)"
+            : `Europe PMC API error: ${result.status}`,
         total: 0,
         articles: [],
         source: "europe-pmc",

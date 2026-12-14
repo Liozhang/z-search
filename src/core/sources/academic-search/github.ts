@@ -47,6 +47,9 @@ export async function searchGithub(
       response = await Zotero.HTTP.request("GET", url, {
         headers,
         timeout: 15000,
+        // 审计 B6：禁用 Zotero 内置 5xx 退避（最长可达 1 小时）——重试策略
+        // 统一归 agent loop / 上游总闸，单源不私挂长退避拖住并发聚合。
+        errorDelayMax: 0,
       } as any);
     } catch (e: any) {
       const status = (e as any)?.status ?? 0;

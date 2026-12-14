@@ -9,18 +9,25 @@
  * 通过 retryAfter 单独处理。
  *
  * 用法：在每次 httpJsonGet 之前 await openalexThrottle()。
+ *
+ * 并发语义（2026-12-14 审计 B1 修复，与 ncbiThrottle 同法）：同步占位时隙
+ * 后再等待——并发调用各得一个独立时隙，不会读同一时间戳后齐射。
  */
 
-let _lastRequestAt = 0;
-/** 间隔 ≥ 500 ms（保守取 100 req/s 的 1/200，避免触发临时限速）。 */
-const THROTTLE_MS = 500;
+/** 间隔 ≥ 500 ms（保守取 100 req/s 的 1/200，避免触发临时限速）。导出仅供测试。 */
+export const OPENALEX_THROTTLE_MS = 500;
+
+/** 下一个可用时隙的绝对时刻（模块级单一时钟）。 */
+let _nextSlotAt = 0;
 
 /**
- * 必要时挂起，保证距上次 OpenAlex 请求 ≥ THROTTLE_MS。
- * 首次调用不等待（_lastRequestAt === 0 时 wait 恒为负）。
+ * 领取一个不重叠的发送时隙，必要时挂起至该时隙。
+ * 首次调用不等待（_nextSlotAt === 0 时 slot 即 now）。
  */
 export async function openalexThrottle(): Promise<void> {
-  const wait = THROTTLE_MS - (Date.now() - _lastRequestAt);
+  const now = Date.now();
+  const slot = Math.max(now, _nextSlotAt);
+  _nextSlotAt = slot + OPENALEX_THROTTLE_MS;
+  const wait = slot - now;
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-  _lastRequestAt = Date.now();
 }

@@ -671,6 +671,8 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "pref-api-key-core",
   "pref-api-key-semanticscholar",
   "pref-api-key-openalex",
+  "pref-api-key-crossref-mailto",
+  "pref-api-key-crossref-mailto-placeholder",
   "pref-api-key-dimensions",
   "pref-api-key-dimensions-placeholder",
   "pref-api-key-pubmed",
