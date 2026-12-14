@@ -180,6 +180,10 @@ export function LiteratureSearchPage({
 
   // 显示排序 + 分 tab 开窗（两 tab 各一份，切 tab 不丢对方的位置）。
   const [displaySort, setDisplaySort] = useState<MixedSortBy>("relevance");
+  // U7（2026-12-14）：键盘焦点行——j/k/↑/↓ 移动、x/空格勾选、Enter 展开、
+  // Esc 回搜索框；-1 = 未聚焦。仅作用于结果列表容器聚焦时。
+  const [focusedIdx, setFocusedIdx] = useState(-1);
+  const listRootRef = useRef<HTMLDivElement | null>(null);
   const [webVisible, setWebVisible] = useState(VISIBLE_STEP);
   const [localVisible, setLocalVisible] = useState(VISIBLE_STEP);
   // 搜索后按来源筛选（2026-10-12）：空集 = 显示全部；多选取并集口径——
@@ -279,6 +283,22 @@ export function LiteratureSearchPage({
   // 意图记入 pendingToolView（子组件监听先于 pane 注册，本监听先跑、
   // pane 的 switchTab 后跑，scope 终值一致，幂等）。
   const deepLinkFindSimilar = sem.handleFindSimilar;
+  // U7：「/」任意位置聚焦搜索框（输入框/内容可编辑元素内不劫持）。
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      const tag = t?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || t?.isContentEditable) return;
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      e.preventDefault();
+      document
+        .getElementById("lit-search-anchor")
+        ?.querySelector("input, textarea")
+        ?.focus();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
   useEffect(() => {
     const onFindSimilar = () => {
       if (scope === "local") {
@@ -457,6 +477,76 @@ export function LiteratureSearchPage({
     if (scope === "web") setWebVisible((v) => v + VISIBLE_STEP);
     else setLocalVisible((v) => v + VISIBLE_STEP);
   };
+
+  // ── U7 键盘导航 ──
+  const focusSearchBox = () => {
+    document
+      .getElementById("lit-search-anchor")
+      ?.querySelector("input, textarea")
+      ?.focus();
+  };
+  const onListKeyDown = (e: React.KeyboardEvent) => {
+    if (isIMEComposing(e)) return;
+    const total = list.length;
+    if (total === 0) return;
+    const clamp = (i: number) => Math.max(0, Math.min(total - 1, i));
+    switch (e.key) {
+      case "j":
+      case "ArrowDown": {
+        e.preventDefault();
+        setFocusedIdx(clamp(focusedIdx < 0 ? 0 : focusedIdx + 1));
+        return;
+      }
+      case "k":
+      case "ArrowUp": {
+        e.preventDefault();
+        setFocusedIdx(clamp(focusedIdx < 0 ? 0 : focusedIdx - 1));
+        return;
+      }
+      case "Home": {
+        e.preventDefault();
+        setFocusedIdx(0);
+        return;
+      }
+      case "End": {
+        e.preventDefault();
+        setFocusedIdx(total - 1);
+        return;
+      }
+      case "x":
+      case "X":
+      case " ": {
+        const entry = list[focusedIdx];
+        if (entry?.kind !== "article") return;
+        e.preventDefault();
+        lit.toggleSelect(getArticleKey(entry.article, entry.sourceIndex));
+        return;
+      }
+      case "Enter": {
+        const entry = list[focusedIdx];
+        if (!entry) return;
+        e.preventDefault();
+        if (entry.kind === "article") {
+          lit.toggleExpand(getArticleKey(entry.article, entry.sourceIndex));
+        } else {
+          sem.handleOpenItem(entry.result.itemID);
+        }
+        return;
+      }
+      case "Escape": {
+        e.preventDefault();
+        focusSearchBox();
+        return;
+      }
+    }
+  };
+  // 焦点行滚动进可视区（nearest 不打断用户当前视野）
+  useEffect(() => {
+    if (focusedIdx < 0) return;
+    listRootRef.current
+      ?.querySelector(`[data-list-idx="${focusedIdx}"]`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [focusedIdx]);
   const remaining = Math.max(0, list.length - visibleCount);
   // 新结果落地重置开窗——web 腿按搜索代数走（2026-09-23 渐进检索：外部腿
   // 逐源落地时 lit.results 每批都在变，按结果重置会把可视窗口每次弹回
@@ -1014,13 +1104,19 @@ export function LiteratureSearchPage({
                           {AVAILABLE_SOURCES.map(({ value: src }) => {
                             const count = webSourceCounts.get(src) ?? 0;
                             const name = sourceNames([src]);
+                            // U4（2026-12-14）：限流与普通失败分开提示——
+                            // 不加视觉档位（2026-10-12 用户裁决：miss 态统一
+                            // 灰底，可行动信息走悬停文字），只在 title 区分
+                            // 「接口限流」（可稍后重试）与「检索失败」。
                             const title =
                               count > 0
                                 ? `${name} · ${getString("lit-source-logo-hit", { args: { count } })}`
                                 : lit.skippedNoKey.includes(src)
                                   ? `${name} · ${getString("lit-source-logo-nokey")}`
                                   : lit.failedSources.includes(src)
-                                    ? `${name} · ${getString("lit-source-logo-failed")}`
+                                    ? lit.failedReasons[src] === "rate-limited"
+                                      ? `${name} · ${getString("lit-source-logo-ratelimited")}`
+                                      : `${name} · ${getString("lit-source-logo-failed")}`
                                     : `${name} · ${getString("lit-source-logo-miss")}`;
                             return (
                               <ToggleGroupItem
@@ -1054,14 +1150,18 @@ export function LiteratureSearchPage({
                   {/* 结果内关键词过滤（纯前端，多词 AND）：与来源筛选叠加，
                       即时收窄，不打网络请求。 */}
                   {scope === "web" && lit.results.length > 0 && (
-                    <SearchInput
-                      size="sm"
-                      className="max-w-[220px]"
-                      value={keywordFilter}
-                      onChange={(e) => setKeywordFilter(e.target.value)}
-                      placeholder={getString("lit-keyword-filter-placeholder")}
-                      aria-label={getString("lit-keyword-filter-aria")}
-                    />
+                    <span id="lit-search-anchor" className="contents">
+                      <SearchInput
+                        size="sm"
+                        className="max-w-[220px]"
+                        value={keywordFilter}
+                        onChange={(e) => setKeywordFilter(e.target.value)}
+                        placeholder={getString(
+                          "lit-keyword-filter-placeholder",
+                        )}
+                        aria-label={getString("lit-keyword-filter-aria")}
+                      />
+                    </span>
                   )}
                 </div>
               </div>
@@ -1178,75 +1278,109 @@ export function LiteratureSearchPage({
                   })}
                 </div>
               )}
-              <ScrollArea
-                reserveGutter
-                className={`zsearch-scroll flex flex-col gap-[var(--space-2)] flex-1 ${isSearching ? " opacity-50 pointer-events-none" : ""}`}
+              {/* U7：列表容器可聚焦（tabIndex），j/k/x/Enter/Esc 在此生效；
+                  U3：滚动容器本身不做 windowing，由条目级 content-visibility 跳过。 */}
+              <div
+                ref={listRootRef}
+                tabIndex={0}
+                onKeyDown={onListKeyDown}
+                className="flex min-h-0 flex-1 flex-col outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
               >
-                {list.slice(0, visibleCount).map((entry) => {
-                  if (entry.kind === "library") {
-                    return (
-                      <ResultItem
-                        key={`lib-${entry.result.itemID}`}
-                        result={entry.result}
-                        query={query}
-                        onOpenItem={sem.handleOpenItem}
-                      />
+                <ScrollArea
+                  reserveGutter
+                  className={`zsearch-scroll flex flex-col gap-[var(--space-2)] flex-1 ${isSearching ? " opacity-50 pointer-events-none" : ""}`}
+                >
+                  {list.slice(0, visibleCount).map((entry, idx) => {
+                    const focused = idx === focusedIdx;
+                    const wrap = (node: React.ReactNode) => (
+                      <div
+                        data-list-idx={idx}
+                        className={`rounded-[var(--radius)] ${focused ? "outline outline-1 -outline-offset-1 outline-[color:var(--hub-row-divider)] bg-[color:var(--bg-hover)]" : ""}`}
+                        // U3：浏览器原生渲染跳过——不可见条目不参与布局计算，
+                        // contain-intrinsic-size 以估计高度占位（auto 记忆实测高度）。
+                        style={
+                          entry.kind === "article"
+                            ? {
+                                contentVisibility: "auto",
+                                containIntrinsicSize: "auto 120px",
+                              }
+                            : undefined
+                        }
+                      >
+                        {node}
+                      </div>
                     );
-                  }
-                  const article = entry.article;
-                  // Key must match useLiteratureSearch's own indexing
-                  // (getArticleKey(article, i-in-lit.results)) — selection /
-                  // import / expand maps are keyed that way.
-                  const key = getArticleKey(article, entry.sourceIndex);
-                  return (
-                    <LiteratureResultCard
-                      key={`art-${key}`}
-                      article={article}
-                      articleKey={key}
-                      query={query}
-                      isSelected={lit.selectedIds.has(key)}
-                      isImporting={lit.importingIds.has(key)}
-                      isImported={!!lit.importResults.get(key)?.imported}
-                      importResult={lit.importResults.get(key)}
-                      isExpanded={lit.expandedKeys.has(key)}
-                      isTranslating={lit.translatingKeys.has(key)}
-                      translation={lit.translationResults.get(key)}
-                      onToggleSelect={lit.toggleSelect}
-                      onToggleExpand={lit.toggleExpand}
-                      onTranslate={lit.handleTranslate}
-                      onImport={lit.handleImport}
-                      onCitations={openCitations}
-                      onFetchFulltext={lit.handleFetchFulltext}
-                      isFetchingFulltext={lit.fulltextKeys.has(key)}
-                      isFulltextOpen={lit.fulltextOpenKeys.has(key)}
-                      fulltext={lit.fulltextResults.get(key)}
-                      /* JA-7：导入成功行「打开」——itemId 即新建 Zotero 条目，
-                         复用库内行同一打开通道（semantic.openItem + 失败通知） */
-                      onOpen={sem.handleOpenItem}
-                    />
-                  );
-                })}
-                {/* UX-M41: windowing — reveal the next slice on demand. */}
-                {remaining > 0 && (
-                  /* SE-9：self-center 挂在 Button 上对 ScrollArea 根无效——
+                    if (entry.kind === "library") {
+                      return (
+                        <React.Fragment key={`lib-${entry.result.itemID}`}>
+                          {wrap(
+                            <ResultItem
+                              result={entry.result}
+                              query={query}
+                              onOpenItem={sem.handleOpenItem}
+                            />,
+                          )}
+                        </React.Fragment>
+                      );
+                    }
+                    const article = entry.article;
+                    // Key must match useLiteratureSearch's own indexing
+                    // (getArticleKey(article, i-in-lit.results)) — selection /
+                    // import / expand maps are keyed that way.
+                    const key = getArticleKey(article, entry.sourceIndex);
+                    return (
+                      <React.Fragment key={`art-${key}`}>
+                        {wrap(
+                          <LiteratureResultCard
+                            article={article}
+                            articleKey={key}
+                            query={query}
+                            isSelected={lit.selectedIds.has(key)}
+                            isImporting={lit.importingIds.has(key)}
+                            isImported={!!lit.importResults.get(key)?.imported}
+                            importResult={lit.importResults.get(key)}
+                            isExpanded={lit.expandedKeys.has(key)}
+                            isTranslating={lit.translatingKeys.has(key)}
+                            translation={lit.translationResults.get(key)}
+                            onToggleSelect={lit.toggleSelect}
+                            onToggleExpand={lit.toggleExpand}
+                            onTranslate={lit.handleTranslate}
+                            onImport={lit.handleImport}
+                            onCitations={openCitations}
+                            onFetchFulltext={lit.handleFetchFulltext}
+                            isFetchingFulltext={lit.fulltextKeys.has(key)}
+                            isFulltextOpen={lit.fulltextOpenKeys.has(key)}
+                            fulltext={lit.fulltextResults.get(key)}
+                            /* JA-7：导入成功行「打开」——itemId 即新建 Zotero 条目，
+                           复用库内行同一打开通道（semantic.openItem + 失败通知） */
+                            onOpen={sem.handleOpenItem}
+                          />,
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                  {/* UX-M41: windowing — reveal the next slice on demand. */}
+                  {remaining > 0 && (
+                    /* SE-9：self-center 挂在 Button 上对 ScrollArea 根无效——
                      用 flex 容器承担居中 */
-                  <div className="flex justify-center mt-[var(--space-1)]">
-                    <Button variant="ghost" size="sm" onClick={loadMore}>
-                      {getString("ux3-lit-load-more-remaining", {
-                        args: { count: remaining },
-                      })}
-                    </Button>
-                  </div>
-                )}
-                {/* 表格尾状态栏（砚法 §8.3 表格细则〔则〕）：结果型列表尾部挂
+                    <div className="flex justify-center mt-[var(--space-1)]">
+                      <Button variant="ghost" size="sm" onClick={loadMore}>
+                        {getString("ux3-lit-load-more-remaining", {
+                          args: { count: remaining },
+                        })}
+                      </Button>
+                    </div>
+                  )}
+                  {/* 表格尾状态栏（砚法 §8.3 表格细则〔则〕）：结果型列表尾部挂
                     「共 N 条」计数，发丝线上缘分隔；与头部计数同源，
                     meta 档 + tabular-nums（§8.3 计数等宽）。 */}
-                <div className="flex items-center border-t border-[var(--hub-row-divider)] py-[var(--space-1)] [font:var(--ui-font-meta)] text-[color:var(--text-secondary)] [font-variant-numeric:tabular-nums]">
-                  {getString("hub-search-total-count", {
-                    args: { count: list.length },
-                  })}
-                </div>
-              </ScrollArea>
+                  <div className="flex items-center border-t border-[var(--hub-row-divider)] py-[var(--space-1)] [font:var(--ui-font-meta)] text-[color:var(--text-secondary)] [font-variant-numeric:tabular-nums]">
+                    {getString("hub-search-total-count", {
+                      args: { count: list.length },
+                    })}
+                  </div>
+                </ScrollArea>
+              </div>
             </div>
           )}
         </>

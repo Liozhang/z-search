@@ -259,6 +259,7 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "lit-source-logo-miss",
   "lit-source-logo-nokey",
   "lit-source-logo-failed",
+  "lit-source-logo-ratelimited",
   "lit-filter-adv-section",
   "lit-filter-title-placeholder",
   "lit-filter-abstract-placeholder",

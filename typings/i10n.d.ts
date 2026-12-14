@@ -363,6 +363,7 @@ export type FluentMessageId =
   | 'lit-source-logo-hit'
   | 'lit-source-logo-miss'
   | 'lit-source-logo-nokey'
+  | 'lit-source-logo-ratelimited'
   | 'lit-source-medrxiv'
   | 'lit-source-openaire'
   | 'lit-source-openalex'

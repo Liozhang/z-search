@@ -5,6 +5,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 Release notes published with a version are taken verbatim from that version's
 section in this file (see `release.changelog` in `zotero-plugin.config.ts`).
 
+## [2.6.0] - 2026-12-15
+
+### Added
+
+- **键盘导航。** 检索结果列表支持全键盘操作：点击列表或按 Tab 聚焦后，
+  j/k 或方向键在结果间移动（Home/End 跳首尾），x 或空格勾选当前结果，
+  Enter 展开摘要（库内条目则打开条目），Esc 回到搜索框；任意位置按 /
+  直接聚焦检索框。焦点行有描边高亮并自动滚动进可视区，中文输入法合成
+  期间按键不误触。
+- **来源徽标限流提示。** 检索被数据源限速时，来源筛选行的徽标悬停提示
+  现在明示「接口限流——稍后重试」，与「检索失败」区分开（此前两者都
+  显示「查询失败」，用户无法判断稍后重试是否有意义）。
+
+### Improved
+
+- **长列表滚动性能。** 结果列表条目启用浏览器原生的可见区渲染跳过
+  （content-visibility），数百条结果时滚动与重排只处理可视区附近的
+  条目；「加载更多」追加与滚动位置行为不变。
+
 ## [2.5.2] - 2026-12-14
 
 ### Fixed

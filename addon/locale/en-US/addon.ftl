@@ -410,6 +410,7 @@ lit-source-logo-hit = {$count} results
 lit-source-logo-miss = no results
 lit-source-logo-nokey = no API key — not queried
 lit-source-logo-failed = query failed
+lit-source-logo-ratelimited = rate limited — retry later
 
 # Advanced search (per-source field compilation) & in-results keyword filter
 lit-filter-adv-section = Advanced search

@@ -382,6 +382,7 @@ lit-source-logo-hit = 命中 { $count } 條
 lit-source-logo-miss = 未命中
 lit-source-logo-nokey = 未填 API Key，未參與本次檢索
 lit-source-logo-failed = 檢索失敗
+lit-source-logo-ratelimited = 介面限流——稍後重試
 
 # 進階檢索（fieldQuery 逐源編譯）與結果內關鍵詞篩選
 lit-filter-adv-section = 進階檢索

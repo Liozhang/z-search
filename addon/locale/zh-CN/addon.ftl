@@ -397,6 +397,7 @@ lit-source-logo-hit = 命中 { $count } 条
 lit-source-logo-miss = 未命中
 lit-source-logo-nokey = 未填 API Key，未参与本次检索
 lit-source-logo-failed = 检索失败
+lit-source-logo-ratelimited = 接口限流——稍后重试
 
 # 高级检索（fieldQuery 逐源编译）与结果内关键词过滤
 lit-filter-adv-section = 高级检索
